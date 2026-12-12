@@ -161,9 +161,18 @@ button {
 .main-control {
   width: 65px;
   height: 65px;
+  border-radius: 50%;
   background: #e52d2d;
   border: none;
-  font-size: 25px;
+  color: white;
+  font-size: 27px;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  line-height: 1;
+  cursor: pointer;
 }
 
 .music-control:disabled {
@@ -272,9 +281,9 @@ button:hover {
     ⏮
   </button>
 
-  <button class="music-control main-control" id="toggle">
-    ▶ / ⏸
-  </button>
+  <button class="music-control main-control" id="toggle" type="button" aria-label="Reproducir">
+  ▶
+</button>
 
   <button class="music-control" id="next">
     ⏭
@@ -536,6 +545,7 @@ function showMessage(message) {
 
 function resetPlayer() {
   currentIsPlaying = false;
+  $("toggle").textContent = "▶";
 
   $("title").textContent = "Esperando música...";
   $("artist").textContent = "Conecta tu Spotify";
@@ -564,6 +574,12 @@ function renderTrack(data) {
 
   const track = data.item;
   currentIsPlaying = data.is_playing;
+  $("toggle").textContent = currentIsPlaying ? "Ⅱ" : "▶";
+
+$("toggle").setAttribute(
+  "aria-label",
+  currentIsPlaying ? "Pausar" : "Reproducir"
+);
   const image = track.album.images?.[0]?.url;
 
   $("title").textContent = track.name;
@@ -793,7 +809,7 @@ async function initialize() {
 
     refreshTimer = setInterval(
       updateSpotify,
-      2000
+      5000
     );
   }
 }
