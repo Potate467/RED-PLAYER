@@ -145,6 +145,31 @@ button {
   font-weight: bold;
   cursor: pointer;
 }
+.music-control {
+  width: 55px;
+  height: 55px;
+  border-radius: 50%;
+  background: #292929;
+  color: white;
+  font-size: 23px;
+  border: 1px solid #444;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.main-control {
+  width: 65px;
+  height: 65px;
+  background: #e52d2d;
+  border: none;
+  font-size: 25px;
+}
+
+.music-control:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
 
 .connect {
   background: #e52d2d;
@@ -242,14 +267,28 @@ button:hover {
       </div>
 
       <div class="controls">
-        <button class="connect" id="connect">
-          CONECTAR SPOTIFY
-        </button>
 
-        <button class="disconnect" id="disconnect">
-          DESCONECTAR
-        </button>
-      </div>
+  <button class="music-control" id="previous">
+    ⏮
+  </button>
+
+  <button class="music-control main-control" id="toggle">
+    ▶ / ⏸
+  </button>
+
+  <button class="music-control" id="next">
+    ⏭
+  </button>
+
+  <button class="connect" id="connect">
+    CONECTAR SPOTIFY
+  </button>
+
+  <button class="disconnect" id="disconnect">
+    DESCONECTAR
+  </button>
+
+</div>
 
       <div class="message" id="message">
         RED PLAYER está esperando autorización.
@@ -272,7 +311,7 @@ const CLIENT_ID = "967530dc69c84259a8684879f051420f";
 const REDIRECT_URI =
   "https://potate467.github.io/RED-PLAYER/";
 
-const SCOPES = "user-read-currently-playing";
+const SCOPES = "user-read-currently-playing user-modify-playback-state";
 
 const TOKEN_KEY = "red_player_tokens";
 
@@ -282,6 +321,8 @@ const $ = id => document.getElementById(id);
 
 let refreshTimer = null;
 let busy = false;
+let currentIsPlaying = false;
+let commandBusy = false;
 
 /* FUNCIONES DE SEGURIDAD PKCE */
 
@@ -494,6 +535,8 @@ function showMessage(message) {
 }
 
 function resetPlayer() {
+  currentIsPlaying = false;
+
   $("title").textContent = "Esperando música...";
   $("artist").textContent = "Conecta tu Spotify";
   $("album").textContent = "Tu música aparecerá aquí";
@@ -520,6 +563,7 @@ function renderTrack(data) {
   }
 
   const track = data.item;
+  currentIsPlaying = data.is_playing;
   const image = track.album.images?.[0]?.url;
 
   $("title").textContent = track.name;
@@ -625,6 +669,95 @@ function disconnectSpotify() {
 
   showMessage("Cuenta desconectada.");
 }
+
+/* CONTROLES DE REPRODUCCIÓN */
+
+async function playerCommand(action, method) {
+  if (commandBusy) return;
+
+  commandBusy = true;
+  showMessage("Enviando comando a Spotify...");
+
+  try {
+    const token = await getAccessToken();
+
+    if (!token) {
+      throw new Error("Primero conecta Spotify.");
+    }
+
+    const response = await fetch(
+      "https://api.spotify.com/v1/me/player/" + action,
+      {
+        method: method,
+        headers: {
+          Authorization: "Bearer " + token
+        }
+      }
+    );
+
+    if (response.status === 404) {
+      throw new Error(
+        "No hay un dispositivo Spotify activo. Abre Spotify y reproduce música."
+      );
+    }
+
+    if (response.status === 403) {
+      throw new Error(
+        "Spotify no autorizó el control. Comprueba Premium y los permisos."
+      );
+    }
+
+    if (response.status === 401) {
+      throw new Error(
+        "La sesión expiró. Vuelve a conectar Spotify."
+      );
+    }
+
+    if (response.status === 429) {
+      throw new Error(
+        "Spotify está recibiendo demasiadas solicitudes. Espera un momento."
+      );
+    }
+
+    if (!response.ok) {
+      throw new Error("Error de Spotify: " + response.status);
+    }
+
+    showMessage("Comando enviado correctamente.");
+
+    setTimeout(() => {
+      updateSpotify();
+    }, 700);
+
+  } catch (error) {
+    showMessage(error.message);
+
+  } finally {
+    commandBusy = false;
+  }
+}
+
+/* BOTÓN ANTERIOR */
+
+$("previous").addEventListener("click", () => {
+  playerCommand("previous", "POST");
+});
+
+/* BOTÓN SIGUIENTE */
+
+$("next").addEventListener("click", () => {
+  playerCommand("next", "POST");
+});
+
+/* PAUSAR Y REPRODUCIR */
+
+$("toggle").addEventListener("click", () => {
+  if (currentIsPlaying) {
+    playerCommand("pause", "PUT");
+  } else {
+    playerCommand("play", "PUT");
+  }
+});
 
 /* INICIO */
 
