@@ -1,0 +1,10 @@
+{
+  "name": "RED PLAYER",
+  "short_name": "RED PLAYER",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#090909",
+  "theme_color": "#090909"
+}
