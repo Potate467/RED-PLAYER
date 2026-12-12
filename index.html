@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RED PLAYER</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: #090909;
+  color: white;
+  font-family: Arial, sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.player {
+  width: 100%;
+  max-width: 1050px;
+  background: #141414;
+  border: 1px solid #302020;
+  border-radius: 22px;
+  padding: 32px;
+  box-shadow: 0 0 45px #500b0b35;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 35px;
+}
+
+.logo {
+  color: #ff3434;
+  font-weight: bold;
+  letter-spacing: 5px;
+  font-size: 16px;
+}
+
+.status {
+  color: #aaa;
+  font-size: 12px;
+}
+
+.status::before {
+  content: "●";
+  color: #e52d2d;
+  margin-right: 8px;
+}
+
+.content {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 40px;
+  align-items: center;
+}
+
+.cover {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 15px;
+  background: #250909;
+  box-shadow: 0 12px 35px #000;
+}
+
+.cover-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ff3434;
+  font-size: 90px;
+}
+
+/* Ocultar correctamente los elementos desactivados */
+[hidden] {
+  display: none !important;
+}
+
+.track-label {
+  color: #e33a3a;
+  font-size: 11px;
+  letter-spacing: 4px;
+  margin-bottom: 15px;
+}
+
+.track h1 {
+  font-size: clamp(25px, 4vw, 42px);
+  line-height: 1.12;
+  margin: 0 0 13px;
+  overflow-wrap: anywhere;
+}
+
+.artist {
+  color: #f04444;
+  font-size: 19px;
+  margin-bottom: 12px;
+}
+
+.album {
+  color: #888;
+  font-size: 14px;
+}
+
+.details {
+  border-top: 1px solid #333;
+  margin-top: 30px;
+  padding-top: 20px;
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+}
+
+.detail-label {
+  color: #777;
+  font-size: 10px;
+  letter-spacing: 2px;
+  margin-bottom: 8px;
+}
+
+.detail-value {
+  font-size: 15px;
+}
+
+.controls {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 35px;
+}
+
+button {
+  border: none;
+  border-radius: 8px;
+  padding: 13px 19px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.connect {
+  background: #e52d2d;
+  color: white;
+}
+
+.disconnect {
+  background: #292929;
+  color: #ddd;
+}
+
+button:hover {
+  filter: brightness(1.2);
+}
+
+.message {
+  margin-top: 22px;
+  color: #999;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.footer {
+  text-align: center;
+  color: #555;
+  font-size: 10px;
+  letter-spacing: 4px;
+  margin-top: 38px;
+}
+
+@media(max-width:650px) {
+  .content {
+    grid-template-columns: 1fr;
+  }
+
+  .player {
+    padding: 22px;
+  }
+
+  .header {
+    gap: 15px;
+    flex-wrap: wrap;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<main class="player">
+
+  <header class="header">
+    <div class="logo">RED PLAYER</div>
+    <div class="status" id="status">DESCONECTADO</div>
+  </header>
+
+  <div class="content">
+
+    <section>
+      <img
+        id="cover"
+        class="cover"
+        alt="Carátula del álbum"
+        hidden
+      >
+
+      <div id="placeholder" class="cover cover-placeholder">
+        ♫
+      </div>
+    </section>
+
+    <section>
+      <div class="track-label">NOW PLAYING</div>
+
+      <h1 id="title">Esperando música...</h1>
+
+      <div class="artist" id="artist">
+        Conecta tu cuenta de Spotify
+      </div>
+
+      <div class="album" id="album">
+        Tu música aparecerá aquí
+      </div>
+
+      <div class="details">
+        <div>
+          <div class="detail-label">DURACIÓN</div>
+          <div class="detail-value" id="duration">--:--</div>
+        </div>
+
+        <div>
+          <div class="detail-label">REPRODUCCIÓN</div>
+          <div class="detail-value" id="playing">--</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="connect" id="connect">
+          CONECTAR SPOTIFY
+        </button>
+
+        <button class="disconnect" id="disconnect">
+          DESCONECTAR
+        </button>
+      </div>
+
+      <div class="message" id="message">
+        RED PLAYER está esperando autorización.
+      </div>
+    </section>
+
+  </div>
+
+  <footer class="footer">
+    RED PLAYER · PERSONAL MUSIC DISPLAY
+  </footer>
+
+</main>
+
+<script>
+/* CONFIGURACIÓN */
+
+const CLIENT_ID = "967530dc69c84259a8684879f051420f";
+
+const REDIRECT_URI =
+  "http://127.0.0.1:5500/index.html";
+
+const SCOPES = "user-read-currently-playing";
+
+const TOKEN_KEY = "red_player_tokens";
+
+/* ELEMENTOS */
+
+const $ = id => document.getElementById(id);
+
+let refreshTimer = null;
+let busy = false;
+
+/* FUNCIONES DE SEGURIDAD PKCE */
+
+function randomString(length) {
+  const chars =
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~";
+
+  const bytes = new Uint8Array(length);
+  crypto.getRandomValues(bytes);
+
+  return Array.from(bytes)
+    .map(b => chars[b % chars.length])
+    .join("");
+}
+
+function base64url(buffer) {
+  const bytes = new Uint8Array(buffer);
+  let binary = "";
+
+  bytes.forEach(b => binary += String.fromCharCode(b));
+
+  return btoa(binary)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+}
+
+async function challengeFrom(verifier) {
+  const data = new TextEncoder().encode(verifier);
+  const hash = await crypto.subtle.digest("SHA-256", data);
+  return base64url(hash);
+}
+
+/* INICIAR SESIÓN */
+
+async function connectSpotify() {
+  if (!CLIENT_ID ||
+      CLIENT_ID === "PEGA_AQUI_TU_CLIENT_ID") {
+    showMessage("Primero debes colocar tu Client ID.");
+    return;
+  }
+
+  const verifier = randomString(64);
+  const challenge = await challengeFrom(verifier);
+  const state = randomString(16);
+
+  sessionStorage.setItem("rp_verifier", verifier);
+  sessionStorage.setItem("rp_state", state);
+
+  const params = new URLSearchParams({
+    response_type: "code",
+    client_id: CLIENT_ID,
+    redirect_uri: REDIRECT_URI,
+    scope: SCOPES,
+    code_challenge_method: "S256",
+    code_challenge: challenge,
+    state: state
+  });
+
+  window.location.href =
+    "https://accounts.spotify.com/authorize?" +
+    params.toString();
+}
+
+/* GUARDAR TOKENS */
+
+function saveTokens(data, oldRefreshToken = null) {
+  const tokens = {
+    access_token: data.access_token,
+    refresh_token:
+      data.refresh_token || oldRefreshToken,
+    expires_at:
+      Date.now() + data.expires_in * 1000
+  };
+
+  localStorage.setItem(
+    TOKEN_KEY,
+    JSON.stringify(tokens)
+  );
+
+  return tokens;
+}
+
+function readTokens() {
+  try {
+    return JSON.parse(
+      localStorage.getItem(TOKEN_KEY)
+    );
+  } catch {
+    return null;
+  }
+}
+
+/* INTERCAMBIAR CÓDIGO POR TOKEN */
+
+async function exchangeCode(code) {
+  const verifier = sessionStorage.getItem("rp_verifier");
+  const savedState = sessionStorage.getItem("rp_state");
+
+  const params = new URLSearchParams(
+    window.location.search
+  );
+
+  const returnedState = params.get("state");
+
+  if (!verifier || !savedState ||
+      returnedState !== savedState) {
+    throw new Error("No se pudo verificar la autorización.");
+  }
+
+  const body = new URLSearchParams({
+    client_id: CLIENT_ID,
+    grant_type: "authorization_code",
+    code: code,
+    redirect_uri: REDIRECT_URI,
+    code_verifier: verifier
+  });
+
+  const response = await fetch(
+    "https://accounts.spotify.com/api/token",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type":
+          "application/x-www-form-urlencoded"
+      },
+      body
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      data.error_description || "Error al iniciar sesión."
+    );
+  }
+
+  saveTokens(data);
+
+  sessionStorage.removeItem("rp_verifier");
+  sessionStorage.removeItem("rp_state");
+
+  window.history.replaceState(
+    {},
+    document.title,
+    REDIRECT_URI
+  );
+}
+
+/* RENOVAR TOKEN */
+
+async function getAccessToken() {
+  let tokens = readTokens();
+
+  if (!tokens) return null;
+
+  if (tokens.expires_at > Date.now() + 60000) {
+    return tokens.access_token;
+  }
+
+  if (!tokens.refresh_token) {
+    throw new Error("Debes volver a conectar Spotify.");
+  }
+
+  const body = new URLSearchParams({
+    client_id: CLIENT_ID,
+    grant_type: "refresh_token",
+    refresh_token: tokens.refresh_token
+  });
+
+  const response = await fetch(
+    "https://accounts.spotify.com/api/token",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type":
+          "application/x-www-form-urlencoded"
+      },
+      body
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error("No se pudo renovar la sesión.");
+  }
+
+  tokens = saveTokens(data, tokens.refresh_token);
+
+  return tokens.access_token;
+}
+
+/* FORMATO DE DURACIÓN */
+
+function formatTime(milliseconds) {
+  const seconds = Math.floor(milliseconds / 1000);
+  const minutes = Math.floor(seconds / 60);
+  const remaining = seconds % 60;
+
+  return minutes + ":" +
+    String(remaining).padStart(2, "0");
+}
+
+/* ACTUALIZAR INTERFAZ */
+
+function showMessage(message) {
+  $("message").textContent = message;
+}
+
+function resetPlayer() {
+  $("title").textContent = "Esperando música...";
+  $("artist").textContent = "Conecta tu Spotify";
+  $("album").textContent = "Tu música aparecerá aquí";
+  $("duration").textContent = "--:--";
+  $("playing").textContent = "--";
+
+  $("cover").hidden = true;
+  $("placeholder").hidden = false;
+}
+
+function renderTrack(data) {
+  if (!data || !data.item) {
+    resetPlayer();
+    $("status").textContent = "SIN MÚSICA";
+    showMessage("No hay ninguna canción disponible ahora.");
+    return;
+  }
+
+  if (data.currently_playing_type !== "track") {
+    resetPlayer();
+    $("status").textContent = "OTRO CONTENIDO";
+    showMessage("Spotify está reproduciendo otro tipo de contenido.");
+    return;
+  }
+
+  const track = data.item;
+  const image = track.album.images?.[0]?.url;
+
+  $("title").textContent = track.name;
+
+  $("artist").textContent =
+    track.artists.map(a => a.name).join(", ");
+
+  $("album").textContent = track.album.name;
+
+  $("duration").textContent =
+    formatTime(track.duration_ms);
+
+  $("playing").textContent =
+    data.is_playing ? "Reproduciendo" : "En pausa";
+
+  if (image) {
+    $("cover").src = image;
+    $("cover").hidden = false;
+    $("placeholder").hidden = true;
+  } else {
+    $("cover").hidden = true;
+    $("placeholder").hidden = false;
+  }
+
+  $("status").textContent =
+    data.is_playing ? "CONECTADO" : "EN PAUSA";
+
+  showMessage("Información musical actualizada desde Spotify.");
+}
+
+/* CONSULTAR SPOTIFY */
+
+async function updateSpotify() {
+  if (busy) return;
+
+  busy = true;
+
+  try {
+    const token = await getAccessToken();
+
+    if (!token) {
+      $("status").textContent = "DESCONECTADO";
+      showMessage("Conecta tu cuenta para comenzar.");
+      return;
+    }
+
+    let response = await fetch(
+      "https://api.spotify.com/v1/me/player/currently-playing",
+      {
+        headers: {
+          Authorization: "Bearer " + token
+        }
+      }
+    );
+
+    if (response.status === 401) {
+      localStorage.removeItem(TOKEN_KEY);
+      throw new Error("Sesión vencida. Vuelve a conectar Spotify.");
+    }
+
+    if (response.status === 204) {
+      renderTrack(null);
+      return;
+    }
+
+    if (response.status === 403) {
+      throw new Error(
+        "Spotify rechazó el acceso. Comprueba los permisos y requisitos de tu aplicación."
+      );
+    }
+
+    if (response.status === 429) {
+      showMessage("Spotify pidió reducir las consultas. Espera un momento.");
+      return;
+    }
+
+    if (!response.ok) {
+      throw new Error("Error consultando Spotify: " + response.status);
+    }
+
+    const data = await response.json();
+    renderTrack(data);
+
+  } catch (error) {
+    showMessage(error.message);
+  } finally {
+    busy = false;
+  }
+}
+
+/* DESCONECTAR */
+
+function disconnectSpotify() {
+  localStorage.removeItem(TOKEN_KEY);
+  sessionStorage.removeItem("rp_verifier");
+  sessionStorage.removeItem("rp_state");
+
+  clearInterval(refreshTimer);
+
+  resetPlayer();
+
+  $("status").textContent = "DESCONECTADO";
+
+  showMessage("Cuenta desconectada.");
+}
+
+/* INICIO */
+
+async function initialize() {
+  const params = new URLSearchParams(
+    window.location.search
+  );
+
+  if (params.get("error")) {
+    showMessage("Spotify no autorizó la conexión.");
+    window.history.replaceState(
+      {},
+      document.title,
+      REDIRECT_URI
+    );
+    return;
+  }
+
+  const code = params.get("code");
+
+  if (code) {
+    try {
+      showMessage("Conectando con Spotify...");
+      await exchangeCode(code);
+    } catch (error) {
+      showMessage(error.message);
+      return;
+    }
+  }
+
+  if (readTokens()) {
+    await updateSpotify();
+
+    refreshTimer = setInterval(
+      updateSpotify,
+      2000
+    );
+  }
+}
+
+$("connect").addEventListener(
+  "click",
+  connectSpotify
+);
+
+$("disconnect").addEventListener(
+  "click",
+  disconnectSpotify
+);
+
+initialize();
+</script>
+
+</body>
+</html>
