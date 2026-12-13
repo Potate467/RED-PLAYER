@@ -223,6 +223,15 @@ button:hover {
     flex-wrap: wrap;
   }
 }
+body {
+  background:
+    radial-gradient(
+      ellipse at 50% 50%,
+      var(--album-color, #292020),
+      #090909 85%
+    );
+  transition: background 1s ease;
+}
 </style>
 </head>
 
@@ -573,6 +582,9 @@ function renderTrack(data) {
   }
 
   const track = data.item;
+  if (track.album.images.length > 0) {
+  applyAlbumTheme(track.album.images[0].url);
+}
   currentIsPlaying = data.is_playing;
   $("toggle").textContent = currentIsPlaying ? "Ⅱ" : "▶";
 
@@ -774,6 +786,72 @@ $("toggle").addEventListener("click", () => {
     playerCommand("play", "PUT");
   }
 });
+
+/* COLOR AUTOMÁTICO DE LA CARÁTULA */
+function applyAlbumTheme(imageUrl) {
+  const img = new Image();
+  img.crossOrigin = "anonymous";
+
+  img.onload = () => {
+    try {
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+
+      canvas.width = 40;
+      canvas.height = 40;
+
+      ctx.drawImage(img, 0, 0, 40, 40);
+
+      const pixels = ctx.getImageData(0, 0, 40, 40).data;
+
+      let r = 0, g = 0, b = 0, count = 0;
+
+      for (let i = 0; i < pixels.length; i += 4) {
+        const red = pixels[i];
+        const green = pixels[i + 1];
+        const blue = pixels[i + 2];
+
+        const brightness = (red + green + blue) / 3;
+        const max = Math.max(red, green, blue);
+        const min = Math.min(red, green, blue);
+
+        // Ignorar colores demasiado claros u oscuros
+        if (brightness < 35 || brightness > 210) continue;
+
+        // Ignorar tonos casi grises
+        if (max - min < 30) continue;
+
+        r += red;
+        g += green;
+        b += blue;
+        count++;
+      }
+
+      if (!count) return;
+
+      r = Math.round(r / count);
+      g = Math.round(g / count);
+      b = Math.round(b / count);
+
+      // Evitar blanco y negro: mantener el color oscuro pero visible
+      const color = `rgb(${r}, ${g}, ${b})`;
+
+      document.documentElement.style.setProperty(
+        "--album-color",
+        color
+      );
+
+    } catch (error) {
+      console.log("No se pudo extraer el color de la carátula", error);
+    }
+  };
+
+  img.onerror = () => {
+    console.log("No se pudo cargar la carátula para extraer su color.");
+  };
+
+  img.src = imageUrl;
+}
 
 /* INICIO */
 
