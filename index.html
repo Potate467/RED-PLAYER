@@ -787,76 +787,160 @@ $("toggle").addEventListener("click", () => {
   }
 });
 
-/* COLOR AUTOMÁTICO DE LA CARÁTULA */
+let lastThemeImage = "";
+
 function applyAlbumTheme(imageUrl) {
+  if (!imageUrl || imageUrl === lastThemeImage) return;
+  lastThemeImage = imageUrl;
+
   const img = new Image();
   img.crossOrigin = "anonymous";
 
   img.onload = () => {
     try {
       const canvas = document.createElement("canvas");
-      const ctx = canvas.getContext("2d");
+      const ctx = canvas.getContext("2d", {
+        willReadFrequently: true
+      });
 
-      canvas.width = 40;
-      canvas.height = 40;
+      canvas.width = 100;
+      canvas.height = 100;
 
-      ctx.drawImage(img, 0, 0, 40, 40);
+      ctx.drawImage(img, 0, 0, 100, 100);
 
-      const pixels = ctx.getImageData(0, 0, 40, 40).data;
+      const pixels = ctx.getImageData(
+        0, 0, 100, 100
+      ).data;
 
-      let r = 0, g = 0, b = 0, count = 0;
+      // 36 grupos: uno cada 10 grados de tonalidad
+      const groups = Array.from(
+        { length: 36 },
+        () => ({
+          score: 0,
+          count: 0,
+          r: 0,
+          g: 0,
+          b: 0
+        })
+      );
 
       for (let i = 0; i < pixels.length; i += 4) {
-        const red = pixels[i];
-        const green = pixels[i + 1];
-        const blue = pixels[i + 2];
+        const r = pixels[i];
+        const g = pixels[i + 1];
+        const b = pixels[i + 2];
 
-        const brightness = (red + green + blue) / 3;
-        const max = Math.max(red, green, blue);
-        const min = Math.min(red, green, blue);
+        const max = Math.max(r, g, b);
+        const min = Math.min(r, g, b);
 
-        // Ignorar colores demasiado claros u oscuros
-        if (brightness < 35 || brightness > 210) continue;
+        const brightness = (max + min) / 2 / 255;
+        const difference = max - min;
 
-        // Ignorar tonos casi grises
-        if (max - min < 30) continue;
+        if (brightness < 0.12 || brightness > 0.88) continue;
+        if (difference < 35) continue;
 
-        r += red;
-        g += green;
-        b += blue;
-        count++;
+        // Calcular saturación
+        const saturation = max === 0
+          ? 0
+          : difference / max;
+
+        if (saturation < 0.25) continue;
+
+        // Calcular tonalidad HSV
+        let hue;
+
+        if (max === r) {
+          hue = 60 * ((g - b) / difference);
+        } else if (max === g) {
+          hue = 60 * (2 + (b - r) / difference);
+        } else {
+          hue = 60 * (4 + (r - g) / difference);
+        }
+
+        if (hue < 0) hue += 360;
+
+        const groupIndex = Math.floor(hue / 10);
+        const group = groups[groupIndex];
+
+        // Dar más peso a los colores saturados
+        const weight = 0.5 + saturation;
+
+        group.score += weight;
+        group.count++;
+
+        group.r += r * weight;
+        group.g += g * weight;
+        group.b += b * weight;
       }
 
-      if (!count) return;
+      // Encontrar el grupo predominante
+      const dominant = groups.reduce((best, group) =>
+        group.score > best.score ? group : best
+      );
 
-      r = Math.round(r / count);
-      g = Math.round(g / count);
-      b = Math.round(b / count);
+      if (dominant.count === 0) return;
 
-      // Evitar blanco y negro: mantener el color oscuro pero visible
-      const color = `rgb(${r}, ${g}, ${b})`;
+      const r = dominant.r / dominant.score;
+      const g = dominant.g / dominant.score;
+      const b = dominant.b / dominant.score;
+
+      // Convertir RGB a HSL
+      const red = r / 255;
+      const green = g / 255;
+      const blue = b / 255;
+
+      const max = Math.max(red, green, blue);
+      const min = Math.min(red, green, blue);
+
+      let h, s;
+      let l = (max + min) / 2;
+
+      const delta = max - min;
+
+      if (delta === 0) {
+        h = 0;
+        s = 0;
+      } else {
+        s = delta / (1 - Math.abs(2 * l - 1));
+
+        if (max === red) {
+          h = 60 * (((green - blue) / delta) % 6);
+        } else if (max === green) {
+          h = 60 * ((blue - red) / delta + 2);
+        } else {
+          h = 60 * ((red - green) / delta + 4);
+        }
+      }
+
+      if (h < 0) h += 360;
+
+      // Mantener una saturación intensa
+      s = Math.max(45, Math.min(85, s * 100));
+
+      // Color oscuro para el ambiente
+      const backgroundColor = `hsl(${h}, ${s}%, 18%)`;
+
+      // Color luminoso para botones y detalles
+      const accentColor = `hsl(${h}, ${s}%, 58%)`;
 
       document.documentElement.style.setProperty(
         "--album-color",
-        color
+        backgroundColor
       );
 
-const accentR = Math.round(r + (255 - r) * 0.35);
-const accentG = Math.round(g + (255 - g) * 0.35);
-const accentB = Math.round(b + (255 - b) * 0.35);
-
-document.documentElement.style.setProperty(
-  "--accent-color",
-  `rgb(${accentR}, ${accentG}, ${accentB})`
-);
+      document.documentElement.style.setProperty(
+        "--accent-color",
+        accentColor
+      );
 
     } catch (error) {
-      console.log("No se pudo extraer el color de la carátula", error);
+      console.log("Error al analizar la carátula:", error);
+      lastThemeImage = "";
     }
   };
 
   img.onerror = () => {
-    console.log("No se pudo cargar la carátula para extraer su color.");
+    console.log("No se pudo cargar la carátula.");
+    lastThemeImage = "";
   };
 
   img.src = imageUrl;
