@@ -40,7 +40,7 @@ body {
 }
 
 .logo {
-  color: #ff3434;
+  color: var(--accent-color, #e52d2d);
   font-weight: bold;
   letter-spacing: 5px;
   font-size: 16px;
@@ -53,7 +53,7 @@ body {
 
 .status::before {
   content: "●";
-  color: #e52d2d;
+  color: var(--accent-color, #e52d2d);
   margin-right: 8px;
 }
 
@@ -87,7 +87,7 @@ body {
 }
 
 .track-label {
-  color: #e33a3a;
+ color: var(--accent-color, #e52d2d);
   font-size: 11px;
   letter-spacing: 4px;
   margin-bottom: 15px;
@@ -101,7 +101,7 @@ body {
 }
 
 .artist {
-  color: #f04444;
+  color: var(--accent-color, #e52d2d);
   font-size: 19px;
   margin-bottom: 12px;
 }
@@ -162,7 +162,7 @@ button {
   width: 65px;
   height: 65px;
   border-radius: 50%;
-  background: #e52d2d;
+ background: var(--accent-color, #e52d2d);
   border: none;
   color: white;
   font-size: 27px;
@@ -181,7 +181,7 @@ button {
 }
 
 .connect {
-  background: #e52d2d;
+  background: var(--accent-color, #e52d2d);
   color: white;
 }
 
@@ -840,6 +840,15 @@ function applyAlbumTheme(imageUrl) {
         "--album-color",
         color
       );
+
+const accentR = Math.round(r + (255 - r) * 0.35);
+const accentG = Math.round(g + (255 - g) * 0.35);
+const accentB = Math.round(b + (255 - b) * 0.35);
+
+document.documentElement.style.setProperty(
+  "--accent-color",
+  `rgb(${accentR}, ${accentG}, ${accentB})`
+);
 
     } catch (error) {
       console.log("No se pudo extraer el color de la carátula", error);
