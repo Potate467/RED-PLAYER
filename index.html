@@ -232,6 +232,19 @@ body {
     );
   transition: background 1s ease;
 }
+
+/* Eliminar resaltado táctil */
+button,
+a,
+[role="button"] {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+
 </style>
 </head>
 
@@ -877,7 +890,20 @@ function applyAlbumTheme(imageUrl) {
         group.score > best.score ? group : best
       );
 
-      if (dominant.count === 0) return;
+      if (dominant.count === 0) {
+
+  document.documentElement.style.setProperty(
+    "--album-color",
+    "#101033"
+  );
+
+  document.documentElement.style.setProperty(
+    "--accent-color",
+    "#101033"
+  );
+
+  return;
+}
 
       const r = dominant.r / dominant.score;
       const g = dominant.g / dominant.score;
@@ -980,7 +1006,7 @@ async function initialize() {
 
     refreshTimer = setInterval(
       updateSpotify,
-      5000
+      3000
     );
   }
 }
