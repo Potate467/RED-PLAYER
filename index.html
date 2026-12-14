@@ -297,6 +297,28 @@ button:focus:not(:focus-visible) {
   font-variant-numeric: tabular-nums;
 }
 
+.spotify-toggle {
+  background: transparent;
+  color: #aaaaaa;
+  border: 1px solid #444444;
+  border-radius: 20px;
+  padding: 8px 13px;
+  font-size: 11px;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: 0.25s;
+}
+
+.spotify-toggle:hover {
+  color: var(--accent-color, #e52d2d);
+  border-color: var(--accent-color, #e52d2d);
+}
+
+.spotify-toggle.connected {
+  color: #999999;
+  border-color: #444444;
+}
+
 </style>
 </head>
 
@@ -380,13 +402,9 @@ button:focus:not(:focus-visible) {
     ⏭
   </button>
 
-  <button class="connect" id="connect">
-    CONECTAR SPOTIFY
-  </button>
-
-  <button class="disconnect" id="disconnect">
-    DESCONECTAR
-  </button>
+  <button class="spotify-toggle" id="spotifyToggle">
+  CONECTAR
+</button>
 
 </div>
 
@@ -1204,6 +1222,29 @@ setInterval(() => {
   }
 }, 250);
 
+/* BOTÓN ÚNICO DE SPOTIFY */
+
+const spotifyToggle = $("spotifyToggle");
+
+spotifyToggle.addEventListener("click", () => {
+  if (spotifyToggle.classList.contains("connected")) {
+    disconnectSpotify();
+  } else {
+    connectSpotify();
+  }
+});
+
+function updateSpotifyButton(connected) {
+  spotifyToggle.textContent = connected
+    ? "DESCONECTAR"
+    : "CONECTAR";
+
+  spotifyToggle.classList.toggle(
+    "connected",
+    connected
+  );
+}
+
 /* INICIO */
 
 async function initialize() {
@@ -1213,6 +1254,8 @@ async function initialize() {
 
   if (params.get("error")) {
     showMessage("Spotify no autorizó la conexión.");
+    updateSpotifyButton(false);
+
     window.history.replaceState(
       {},
       document.title,
@@ -1229,31 +1272,41 @@ async function initialize() {
       await exchangeCode(code);
     } catch (error) {
       showMessage(error.message);
+      updateSpotifyButton(false);
       return;
     }
   }
 
   if (readTokens()) {
+    updateSpotifyButton(true);
+
     await updateSpotify();
 
     refreshTimer = setInterval(
       updateSpotify,
       3000
     );
+  } else {
+    updateSpotifyButton(false);
   }
 }
 
-$("connect").addEventListener(
-  "click",
-  connectSpotify
-);
+/* BOTÓN ÚNICO */
 
-$("disconnect").addEventListener(
+$("spotifyToggle").addEventListener(
   "click",
-  disconnectSpotify
+  () => {
+    if ($("spotifyToggle").classList.contains("connected")) {
+      disconnectSpotify();
+      updateSpotifyButton(false);
+    } else {
+      connectSpotify();
+    }
+  }
 );
 
 initialize();
+
 </script>
 
 </body>
