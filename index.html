@@ -345,6 +345,34 @@ button:focus:not(:focus-visible) {
   box-shadow: 0 0 8px #0008;
 }
 
+/* INFORMACIÓN DEL DISPOSITIVO */
+
+.device-info {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  color: #bbbbbb;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.device-clock,
+.device-battery {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#batteryIcon {
+  font-size: 17px;
+  color: var(--accent-color, #e52d2d);
+}
+
+#deviceTime,
+#batteryLevel {
+  font-variant-numeric: tabular-nums;
+}
+
 </style>
 </head>
 
@@ -353,6 +381,18 @@ button:focus:not(:focus-visible) {
 <main class="player">
 
   <header class="header">
+    <div class="device-info">
+  <div class="device-clock">
+    <span>◷</span>
+    <span id="deviceTime">00:00</span>
+  </div>
+
+  <div class="device-battery">
+    <span id="batteryIcon">▰</span>
+    <span id="batteryLevel">--%</span>
+  </div>
+</div>
+
     <div class="logo">RED PLAYER</div>
     <div class="status" id="status">DESCONECTADO</div>
   </header>
@@ -1270,6 +1310,65 @@ function updateSpotifyButton(connected) {
     connected
   );
 }
+
+/* HORA DEL DISPOSITIVO */
+
+function updateDeviceTime() {
+  const now = new Date();
+
+  document.getElementById("deviceTime").textContent =
+    now.toLocaleTimeString("es-CL", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false
+    });
+}
+
+updateDeviceTime();
+
+setInterval(updateDeviceTime, 1000);
+
+
+/* BATERÍA DEL DISPOSITIVO */
+
+async function updateDeviceBattery() {
+  const level = document.getElementById("batteryLevel");
+  const icon = document.getElementById("batteryIcon");
+
+  if (!navigator.getBattery) {
+    level.textContent = "N/D";
+    icon.textContent = "▱";
+    return;
+  }
+
+  try {
+    const battery = await navigator.getBattery();
+
+    function refreshBattery() {
+      const percentage = Math.round(battery.level * 100);
+
+      level.textContent = percentage + "%";
+
+      if (battery.charging) {
+        icon.textContent = "⚡";
+      } else if (percentage <= 20) {
+        icon.textContent = "▰";
+      } else {
+        icon.textContent = "▰";
+      }
+    }
+
+    refreshBattery();
+
+    battery.addEventListener("levelchange", refreshBattery);
+    battery.addEventListener("chargingchange", refreshBattery);
+
+  } catch (error) {
+    level.textContent = "N/D";
+  }
+}
+
+updateDeviceBattery();
 
 /* INICIO */
 
