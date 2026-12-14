@@ -319,6 +319,32 @@ button:focus:not(:focus-visible) {
   border-color: #444444;
 }
 
+/* QUITAR RECUADRO CELESTE DE LA BARRA */
+
+#progressBar {
+  outline: none !important;
+  box-shadow: none !important;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#progressBar:focus,
+#progressBar:focus-visible,
+#progressBar:active {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+#progressBar::-webkit-slider-thumb {
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow: 0 0 8px #0008;
+}
+
+#progressBar::-moz-range-thumb {
+  outline: none;
+  box-shadow: 0 0 8px #0008;
+}
+
 </style>
 </head>
 
@@ -1284,7 +1310,7 @@ async function initialize() {
 
     refreshTimer = setInterval(
       updateSpotify,
-      3000
+      1000
     );
   } else {
     updateSpotifyButton(false);
